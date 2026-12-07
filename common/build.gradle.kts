@@ -182,7 +182,8 @@ tasks {
     }
 
     jar {
-        from(rootDir.resolve("LICENSE.md"))
+        from(rootDir.resolve("LICENSE"))
+        from(rootDir.resolve("LICENSE-DEPENDENCIES"))
 
         val vendored = sourceSets.getByName("vendored")
         from(vendored.output.classesDirs)

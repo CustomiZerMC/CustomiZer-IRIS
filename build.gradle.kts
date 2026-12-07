@@ -17,7 +17,9 @@ val SODIUM_DEPENDENCY_NEO by extra { "net.caffeinemc:sodium-neoforge-mod:0.9.3-b
 val PARCHMENT_VERSION by extra { null }
 
 // https://semver.org/
+// Keep upstream Iris semantic version for dependent mods; identify the fork in build metadata.
 val MOD_VERSION by extra { "1.12.3" }
+val CUSTOMIZER_VERSION by extra { "1.0.0-beta.1" }
 
 allprojects {
     apply(plugin = "java")
@@ -48,16 +50,16 @@ subprojects {
             builder.append(MOD_VERSION)
         } else {
             builder.append(MOD_VERSION.substringBefore('-'))
-            builder.append("-snapshot")
         }
 
         builder.append("+mc").append(MINECRAFT_VERSION)
+        builder.append("-customizer.").append(CUSTOMIZER_VERSION)
 
         if (!isReleaseBuild) {
             if (buildId != null) {
-                builder.append("-build.${buildId}")
+                builder.append(".build.${buildId}")
             } else {
-                builder.append("-local")
+                builder.append(".local")
             }
         }
 

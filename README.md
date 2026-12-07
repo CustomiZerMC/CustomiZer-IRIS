@@ -1,3 +1,21 @@
+# CustomiZer-IRIS
+
+**Unofficial, experimental fork of [Iris](https://github.com/IrisShaders/Iris), based on Iris 1.12.3 for Minecraft 26.3.** Not affiliated with or endorsed by the Iris project.
+
+This fork investigates coexistence of CustomiZer ShaderGUI resource-pack shaders and Iris shader packs. It retains the Iris mod ID and API for dependent mods; **replace stock Iris, never install both together**.
+
+## Experimental testing
+
+- Initial target: Minecraft 26.3, Fabric Loader 0.20.1, Java 25 and Sodium 0.9.3-beta.5+mc26.3 (the pinned build dependency).
+- GitHub Actions produces candidate JAR artifacts. Only Fabric is planned for the first beta release.
+- The resource preflight passed against a generated CustomiZer resource pack and vanilla 26.3 client. Actual GPU compatibility with BSL, Complementary and other shader packs is still unverified.
+- See [compatibility settings](docs/customizer/shadergui-settings.md), [runtime test matrix](docs/customizer/shadergui-compatibility-test-matrix.md) and [release procedure](docs/customizer/releases.md).
+- Report fork-specific issues [here](https://github.com/CustomiZerMC/CustomiZer-IRIS/issues). Do not report fork-specific failures to upstream Iris.
+
+The upstream Iris README, credits and license notice follow for attribution and context. Upstream links, claims and requests below refer to the original project, not to this fork.
+
+---
+
 ![Iris: An open-source shaders mod compatible with OptiFine shader packs](docs/banner.png)
 
 # Iris

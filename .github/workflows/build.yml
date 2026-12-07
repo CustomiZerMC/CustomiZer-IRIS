@@ -7,6 +7,8 @@ on: [push, pull_request]
 
 jobs:
   build:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
@@ -20,16 +22,29 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          gradle-version: current
 
       - name: Test ShaderGUI resource preflight
-        run: python3 -m unittest discover -s tools -p 'test_check_shadergui_pack.py'
+        run: |
+          python3 -m unittest discover -s tools -p 'test_check_shadergui_pack.py'
+          python3 -m unittest discover -s tools -p 'test_verify_fabric_artifact.py'
 
       - name: Build with Gradle
         run: ./gradlew build
 
-      - name: Upload built JAR
+      - name: Validate Fabric candidate JAR
+        run: python3 tools/verify_fabric_artifact.py --directory build/libs --output build/candidate
+
+      - name: Upload Fabric candidate
         uses: actions/upload-artifact@v4
         with:
-          name: iris-artifacts
-          path: build/libs
+          name: customizer-iris-fabric-candidate
+          path: build/candidate/
+          if-no-files-found: error
+
+      - name: Upload JVM test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: customizer-iris-test-results
+          path: common/build/test-results/test/
+          if-no-files-found: warn
