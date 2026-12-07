@@ -11,7 +11,7 @@ val SODIUM_DEPENDENCY_NEO: Any by rootProject.extra
 val MOD_VERSION: String by rootProject.extra
 
 base {
-    archivesName = "iris-neoforge"
+    archivesName = "customizer-iris-neoforge"
 }
 
 sourceSets {
@@ -51,10 +51,11 @@ repositories {
 
 tasks.jar {
 
-    from(rootDir.resolve("LICENSE.md"))
+    from(rootDir.resolve("LICENSE"))
+    from(rootDir.resolve("LICENSE-DEPENDENCIES"))
 
     filesMatching("neoforge.mods.toml") {
-        expand(mapOf("version" to MOD_VERSION))
+        expand(mapOf("version" to project.version))
     }
 
     manifest.attributes["Main-Class"] = "net.irisshaders.iris.LaunchWarn"

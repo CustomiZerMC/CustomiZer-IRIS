@@ -859,7 +859,8 @@ public class Iris {
 			logger.error("", e);
 		}
 
-		updateChecker.checkForUpdates(irisConfig);
+		// Fork releases are distributed separately; never suggest replacing this fork with stock Iris.
+		logger.info("CustomiZer-IRIS: experimental fork; see https://github.com/CustomiZerMC/CustomiZer-IRIS/releases for updates.");
 
 		initialized = true;
 	}

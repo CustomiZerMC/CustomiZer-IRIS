@@ -1,51 +1,92 @@
-# This workflow will build a Java project with Brachyra
-# For more information see: docs/development/brachyura.md
+name: CustomiZer-IRIS beta release draft
 
-name: Release script
-
+# Never publish to upstream Iris's Modrinth or CurseForge listings.
+# Draft releases are manually reviewed; no stable/public release is automatic.
 on:
-  release:
-    types:
-      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing fork beta tag (e.g. v1.0.0-beta.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customizer-release-${{ inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
   build:
+    if: github.repository == 'CustomiZerMC/CustomiZer-IRIS'
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Validate release tag and source
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor HEAD origin/26.3-new
+          grep -Fq "val CUSTOMIZER_VERSION by extra { \"${RELEASE_TAG#v}\" }" build.gradle.kts
 
       - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
           java-version: 25
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Run validation and build Fabric beta
+        run: |
+          python3 -m unittest discover -s tools -p 'test_check_shadergui_pack.py'
+          python3 -m unittest discover -s tools -p 'test_verify_fabric_artifact.py'
+          ./gradlew :common:test :fabric:build -Pbuild.release=true
+
+      - name: Verify and stage release assets
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python3 tools/verify_fabric_artifact.py --directory build/libs --output build/candidate --release-tag "$RELEASE_TAG"
+
+      - uses: actions/upload-artifact@v4
         with:
-          cache-read-only: false
+          name: beta-release-assets
+          path: build/candidate/
+          if-no-files-found: error
 
-      - name: Run build with Gradle Wrapper
-        run: ./gradlew build -Dbuild.release=true
-
-      - name: Upload artifacts to Modrinth and GitHub
-        uses: Kir-Antipov/mc-publish@v3.3
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          modrinth-id: YL57xq9U
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: true
+          name: beta-release-assets
+          path: candidate
 
-          curseforge-id: 455508
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-          files: build/libs/!(*-@(dev|sources|all)).jar
-
-          version-type: release
-
-          loaders: fabric quilt
-
-          dependencies: sodium
-
-          version-resolver: latest # Defaults to selecting the latest compatible version of Minecraft, using the tag from the fabric.mod.json
+      - name: Create GitHub draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          Experimental Fabric-only beta for Minecraft 26.3. Replace stock Iris; do not install both.
+          Requires Java 25, compatible Fabric Loader and Sodium (build pin: 0.9.3-beta.5+mc26.3).
+          Resource preflight and automated tests are not proof of GPU compatibility.
+          BSL, Complementary, Vulkan, NeoForge and DISPLAY_ENTITY remain unverified.
+          Before publishing: review runtime evidence, LGPL/GPL and bundled dependency obligations,
+          and exact corresponding source. This draft is not an official Iris release.
+          EOF
+          printf '\nSource: https://github.com/%s/tree/%s\n' "$GH_REPO" "$RELEASE_TAG" >> notes.md
+          gh release create "$RELEASE_TAG" candidate/*.jar candidate/SHA256SUMS.txt \
+            --verify-tag --draft --prerelease --title "CustomiZer-IRIS $RELEASE_TAG" --notes-file notes.md
