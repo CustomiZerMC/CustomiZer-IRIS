@@ -109,3 +109,6 @@ No Minecraft client was launched and no in-game reproduction, Gradle build or GP
 performed. CI can validate a build but cannot establish visual compatibility.
 The exact fullscreen root cause remains open; PR 2 must gather evidence before PR 3 selects
 a fix. Existing upstream CI uses Java 25 and `./gradlew build`.
+
+Before merging, confirm that the fork's GitHub Actions build has actually run on the PR head.
+An absent check is not a passing build; retain the run URL as evidence of baseline CI.
