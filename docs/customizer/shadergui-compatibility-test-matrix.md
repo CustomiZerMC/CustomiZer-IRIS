@@ -13,7 +13,11 @@ On the maintainer's Windows machine, inspected `CustomiZer-26.3-compatibility-te
 and the installed vanilla Minecraft 26.3 JAR without altering the game directory.
 Pack SHA-256: `46cc75ce50a396f1b92d0ab089274c31191ee22665f7144322e1f188d7489b21`.
 
-The pack contains the generated shader, GUI font, pack format 97, and SSO extension.
+Client JAR SHA-256: `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`.
+
+The committed Python preflight returned exit code 0 (7/7 checks passed); its four
+Python unit tests also passed on this machine. The pack contains the generated shader,
+GUI font, pack format 97, and SSO extension.
 The exact detection patterns matched and the 14 extracted interface/include/extension
 lines matched the vanilla client (structural comparison, not GLSL validation).
 Fabric Loader 0.20.1 for 26.3 was installed. The default profile's mods directory had

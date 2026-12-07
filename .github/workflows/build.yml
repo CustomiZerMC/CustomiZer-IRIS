@@ -22,6 +22,9 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           gradle-version: current
 
+      - name: Test ShaderGUI resource preflight
+        run: python3 -m unittest discover -s tools -p 'test_check_shadergui_pack.py'
+
       - name: Build with Gradle
         run: ./gradlew build
 
