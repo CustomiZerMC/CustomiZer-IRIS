@@ -20,23 +20,49 @@ public final class ShaderGuiDiagnostics {
 	private static final Identifier TEXT_SHADER = Identifier.withDefaultNamespace("shaders/core/text.vsh");
 	private static final Identifier GUI_FONT = Identifier.fromNamespaceAndPath("customizer_sg", "font/gui.json");
 	private static final int MAX_SHADER_BYTES = 2 * 1024 * 1024;
-	private static final int MAX_EVENTS = 64;
-	private static final boolean PROTECT_COMPOSITION = Boolean.parseBoolean(System.getProperty("customizer.shadergui.protectComposition", "true"));
+	private static final String ENABLE_OVERRIDE = System.getProperty("customizer.shadergui.enabled");
+	private static final String FORMAT_OVERRIDE = System.getProperty("customizer.shadergui.preserveGuiFormats");
+	private static final String COMPOSITION_OVERRIDE = System.getProperty("customizer.shadergui.protectComposition");
+	private static final String DIAGNOSTICS_OVERRIDE = System.getProperty("customizer.shadergui.diagnostics");
+	private static ShaderGuiSettings cachedFileSettings;
+	private static ShaderGuiSettings cachedEffectiveSettings;
 	private static final ThreadLocal<GuiFrameOrder> frameOrder = ThreadLocal.withInitial(GuiFrameOrder::new);
-	private static final boolean PRESERVE_GUI_FORMATS = Boolean.parseBoolean(System.getProperty("customizer.shadergui.preserveGuiFormats", "true"));
 	private static final Set<String> seen = new HashSet<>();
 	private static volatile boolean detected;
 
 	private ShaderGuiDiagnostics() {
 	}
 
+	private static synchronized ShaderGuiSettings settings() {
+		var config = Iris.getIrisConfig();
+		var file = config == null ? ShaderGuiSettings.DEFAULT : config.getShaderGuiSettings();
+		if (file != cachedFileSettings) {
+			cachedFileSettings = file;
+			cachedEffectiveSettings = file.withOverrides(ENABLE_OVERRIDE, FORMAT_OVERRIDE, COMPOSITION_OVERRIDE, DIAGNOSTICS_OVERRIDE);
+			seen.clear();
+		}
+		return cachedEffectiveSettings;
+	}
+
+	/** Observations are connection-scoped; detection follows the actual resource stack. */
+	public static synchronized void clearObservations() {
+		seen.clear();
+		frameOrder.remove();
+	}
+
+	public static synchronized void shutdown() {
+		detected = false;
+		clearObservations();
+	}
+
 	public static synchronized void reload(ResourceManager resources) {
 		detected = false;
-		seen.clear();
+		clearObservations();
+		var options = settings();
 		try {
 			var resource = resources.getResource(TEXT_SHADER);
 			if (resource.isEmpty()) {
-				Iris.logger.info("[CustomiZer ShaderGUI] effective text shader missing");
+				if (options.diagnostics()) Iris.logger.info("[CustomiZer ShaderGUI] effective text shader missing");
 				return;
 			}
 			var shader = resource.get();
@@ -45,17 +71,17 @@ public final class ShaderGuiDiagnostics {
 				bytes = stream.readNBytes(MAX_SHADER_BYTES + 1);
 			}
 			if (bytes.length > MAX_SHADER_BYTES) {
-				Iris.logger.warn("[CustomiZer ShaderGUI] text shader exceeds diagnostic size limit");
+				if (options.diagnostics()) Iris.logger.warn("[CustomiZer ShaderGUI] text shader exceeds diagnostic size limit");
 				return;
 			}
 			boolean signature = ShaderGuiSignature.matches(new String(bytes, StandardCharsets.UTF_8));
 			boolean font = resources.getResource(GUI_FONT).isPresent();
 			detected = signature;
-			Iris.logger.info("[CustomiZer ShaderGUI] detected={}, guiFont={}, source={}, backend={}",
+			if (options.diagnostics()) Iris.logger.info("[CustomiZer ShaderGUI] detected={}, guiFont={}, source={}, backend={}, enabled={}, preserveFormats={}, protectComposition={}",
 				signature, font, shader.sourcePackId(), GraphicsBackend.isOpenGL() ? "OpenGL" :
-					GraphicsBackend.isVulkan() ? "Vulkan" : "unknown");
+					GraphicsBackend.isVulkan() ? "Vulkan" : "unknown", options.enabled(), options.preserveGuiFormats(), options.protectComposition());
 		} catch (IOException | RuntimeException e) {
-			Iris.logger.warn("[CustomiZer ShaderGUI] resource inspection failed; rendering unchanged", e);
+			if (options.diagnostics()) Iris.logger.warn("[CustomiZer ShaderGUI] resource inspection failed; rendering unchanged", e);
 		}
 	}
 
@@ -73,18 +99,23 @@ public final class ShaderGuiDiagnostics {
 
 	/** Preserve the vanilla pass route throughout the marked GUI phase. */
 	public static void withGuiComposition(String phase, Runnable operation) {
-		if (!detected || !Iris.isPackInUseQuick()) {
+		var options = settings();
+		if (!options.shouldActivate(detected, Iris.isPackInUseQuick())) {
 			operation.run();
 			return;
 		}
 		boolean drawing = phase.equals("draw");
-		if (drawing) {
-			record("composition-order=" + frameOrder.get().description() + " protect=" + PROTECT_COMPOSITION);
+		if (drawing && options.diagnostics()) {
+			record("composition-order=" + frameOrder.get().description() + " protect=" + options.protectComposition());
 		}
-		GuiCompositionScope.run(PROTECT_COMPOSITION, () -> {
+		if (!options.protectComposition() && !options.diagnostics()) {
+			operation.run();
+			return;
+		}
+		GuiCompositionScope.run(options.protectComposition(), () -> {
 			// Use the upstream tracked reset, never a raw GL call or a Vulkan operation.
 			// The vanilla pipeline still owns the actual blend function and depth state.
-			if (drawing && PROTECT_COMPOSITION && GraphicsBackend.isOpenGL()) {
+			if (drawing && options.protectComposition() && GraphicsBackend.isOpenGL()) {
 				GlPipelineState.beforeVanillaPipeline();
 			}
 			operation.run();
@@ -92,7 +123,7 @@ public final class ShaderGuiDiagnostics {
 	}
 
 	public static void guiPass(RenderPassDescriptor descriptor, String route) {
-		if (!GuiCompositionScope.isActive()) {
+		if (!GuiCompositionScope.isActive() || !settings().diagnostics()) {
 			return;
 		}
 		var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
@@ -104,18 +135,19 @@ public final class ShaderGuiDiagnostics {
 
 	/** Only enable the scoped format guard while ShaderGUI and Iris shaders are active. */
 	public static boolean preserveGuiFormats(String phase) {
-		if (!detected || !Iris.isPackInUseQuick()) {
+		var options = settings();
+		if (!options.shouldActivate(detected, Iris.isPackInUseQuick())) {
 			return false;
 		}
-		record("gui-scope=" + phase + " preserveFormats=" + PRESERVE_GUI_FORMATS +
+		if (options.diagnostics()) record("gui-scope=" + phase + " preserveFormats=" + options.preserveGuiFormats() +
 			" renderingLevel=" + ImmediateState.isRenderingLevel +
 			" skipExtension=" + ImmediateState.skipExtension.get() +
 			" extendImmediate=" + ImmediateState.renderWithExtendedVertexFormat);
-		return PRESERVE_GUI_FORMATS;
+		return options.preserveGuiFormats();
 	}
 
 	public static void pipeline(RenderPipeline source, String decision, boolean bypass, boolean ignorePass) {
-		if (!detected || !ShaderGuiSignature.isTextPipeline(source.getLocation().getPath())) {
+		if (!detected || !settings().diagnostics() || !ShaderGuiSignature.isTextPipeline(source.getLocation().getPath())) {
 			return;
 		}
 		record(source.getLocation().toString() + " decision=" + decision +
@@ -123,7 +155,8 @@ public final class ShaderGuiDiagnostics {
 	}
 
 	private static synchronized void record(String event) {
-		if (detected && seen.size() < MAX_EVENTS && seen.add(event)) {
+		var options = settings();
+		if (detected && options.diagnostics() && seen.size() < options.maxDiagnosticEvents() && seen.add(event)) {
 			Iris.logger.info("[CustomiZer ShaderGUI] {}", event);
 		}
 	}
