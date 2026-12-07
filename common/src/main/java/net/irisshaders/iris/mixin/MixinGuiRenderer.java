@@ -15,7 +15,8 @@ public class MixinGuiRenderer {
 		boolean previous = ImmediateState.bypass;
 		ImmediateState.bypass = true;
 		try {
-			GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("draw"), () -> original.call());
+			ShaderGuiDiagnostics.withGuiComposition("draw", () ->
+				GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("draw"), () -> original.call()));
 		} finally {
 			ImmediateState.bypass = previous;
 		}
