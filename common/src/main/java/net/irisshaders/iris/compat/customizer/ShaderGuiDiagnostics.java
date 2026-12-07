@@ -1,6 +1,9 @@
 package net.irisshaders.iris.compat.customizer;
 
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import net.irisshaders.iris.opengl.GlPipelineState;
+import net.minecraft.client.Minecraft;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
 import net.irisshaders.iris.vertices.ImmediateState;
@@ -18,6 +21,8 @@ public final class ShaderGuiDiagnostics {
 	private static final Identifier GUI_FONT = Identifier.fromNamespaceAndPath("customizer_sg", "font/gui.json");
 	private static final int MAX_SHADER_BYTES = 2 * 1024 * 1024;
 	private static final int MAX_EVENTS = 64;
+	private static final boolean PROTECT_COMPOSITION = Boolean.parseBoolean(System.getProperty("customizer.shadergui.protectComposition", "true"));
+	private static final ThreadLocal<GuiFrameOrder> frameOrder = ThreadLocal.withInitial(GuiFrameOrder::new);
 	private static final boolean PRESERVE_GUI_FORMATS = Boolean.parseBoolean(System.getProperty("customizer.shadergui.preserveGuiFormats", "true"));
 	private static final Set<String> seen = new HashSet<>();
 	private static volatile boolean detected;
@@ -52,6 +57,49 @@ public final class ShaderGuiDiagnostics {
 		} catch (IOException | RuntimeException e) {
 			Iris.logger.warn("[CustomiZer ShaderGUI] resource inspection failed; rendering unchanged", e);
 		}
+	}
+
+	public static void beginFrame() {
+		frameOrder.get().begin();
+	}
+
+	public static void worldFinalized() {
+		frameOrder.get().worldFinalized();
+	}
+
+	public static void colorFinalized() {
+		frameOrder.get().colorFinalized();
+	}
+
+	/** Preserve the vanilla pass route throughout the marked GUI phase. */
+	public static void withGuiComposition(String phase, Runnable operation) {
+		if (!detected || !Iris.isPackInUseQuick()) {
+			operation.run();
+			return;
+		}
+		boolean drawing = phase.equals("draw");
+		if (drawing) {
+			record("composition-order=" + frameOrder.get().description() + " protect=" + PROTECT_COMPOSITION);
+		}
+		GuiCompositionScope.run(PROTECT_COMPOSITION, () -> {
+			// Use the upstream tracked reset, never a raw GL call or a Vulkan operation.
+			// The vanilla pipeline still owns the actual blend function and depth state.
+			if (drawing && PROTECT_COMPOSITION && GraphicsBackend.isOpenGL()) {
+				GlPipelineState.beforeVanillaPipeline();
+			}
+			operation.run();
+		});
+	}
+
+	public static void guiPass(RenderPassDescriptor descriptor, String route) {
+		if (!GuiCompositionScope.isActive()) {
+			return;
+		}
+		var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		boolean mainColor = !descriptor.colorAttachments().isEmpty() && descriptor.colorAttachments().getFirst() != null
+			&& descriptor.colorAttachments().getFirst().textureView().texture() == main.getColorTexture();
+		record("gui-pass=" + route + " mainColor=" + mainColor + " colors=" + descriptor.colorAttachments().size()
+			+ " depth=" + (descriptor.depthAttachment() != null) + " bypass=" + ImmediateState.bypass);
 	}
 
 	/** Only enable the scoped format guard while ShaderGUI and Iris shaders are active. */

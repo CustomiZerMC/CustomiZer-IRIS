@@ -29,7 +29,8 @@ public class MixinGui {
 		}
 
 
-		GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("extract"), () -> original.call(graphics, deltaTracker));
+		ShaderGuiDiagnostics.withGuiComposition("extract", () ->
+			GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("extract"), () -> original.call(graphics, deltaTracker)));
 
 	}
 }
