@@ -85,6 +85,7 @@ public final class ArmorMeshTransformer {
 		}
 		""";
 
+	// Lane ids are uint: shader packs compile at GLSL 3.30, which has no implicit int-to-uint conversion.
 	// Geometry is baked in bone-local pixels; the posed cube frame is recovered from the four
 	// carrier vertices of each face, so animation and entity scale still come from the client.
 	static final String MESH = """
@@ -93,14 +94,14 @@ public final class ArmorMeshTransformer {
 		    if (ivec4(round(texelFetch(gtexture, ivec2(0), 0) * 255.0)) != ivec4(67, 90, 77, 255)) return false;
 		    ivec4 header = ivec4(round(texelFetch(gtexture, ivec2(1, 0), 0) * 255.0));
 		    if (header.r != 1) return false;
-		    vec3 p0 = subgroupQuadBroadcast(position, 0);
-		    vec3 p1 = subgroupQuadBroadcast(position, 1);
-		    vec3 p2 = subgroupQuadBroadcast(position, 2);
-		    vec3 p3 = subgroupQuadBroadcast(position, 3);
-		    vec2 t0 = subgroupQuadBroadcast(uv, 0) * vec2(64, 32);
-		    vec2 t1 = subgroupQuadBroadcast(uv, 1) * vec2(64, 32);
-		    vec2 t2 = subgroupQuadBroadcast(uv, 2) * vec2(64, 32);
-		    vec2 t3 = subgroupQuadBroadcast(uv, 3) * vec2(64, 32);
+		    vec3 p0 = subgroupQuadBroadcast(position, 0u);
+		    vec3 p1 = subgroupQuadBroadcast(position, 1u);
+		    vec3 p2 = subgroupQuadBroadcast(position, 2u);
+		    vec3 p3 = subgroupQuadBroadcast(position, 3u);
+		    vec2 t0 = subgroupQuadBroadcast(uv, 0u) * vec2(64, 32);
+		    vec2 t1 = subgroupQuadBroadcast(uv, 1u) * vec2(64, 32);
+		    vec2 t2 = subgroupQuadBroadcast(uv, 2u) * vec2(64, 32);
+		    vec2 t3 = subgroupQuadBroadcast(uv, 3u) * vec2(64, 32);
 		    vec2 mid = (t0 + t2) * 0.5;
 		    int vertexInCube = ((gl_VertexID - gl_BaseVertexARB) % 24 + 24) % 24;
 		    int face = vertexInCube / 4;

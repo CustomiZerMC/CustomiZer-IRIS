@@ -84,4 +84,11 @@ class ArmorMeshTransformerTest {
 		assertFalse(ArmorMeshTransformer.applies(true, true, false, true, true, true, false, true, false));
 		assertFalse(ArmorMeshTransformer.applies(true, true, false, true, true, true, false, false, true));
 	}
+
+	@Test
+	void quadLaneIdsAreUnsignedForGlsl330() {
+		String out = transform(ENTITY);
+		assertTrue(out.contains("subgroupQuadBroadcast(position, 3u)") && out.contains("subgroupQuadBroadcast(uv, 0u)"), out);
+		assertFalse(out.matches("(?s).*subgroupQuadBroadcast\\([a-z]+, [0-3]\\).*"), out);
+	}
 }
