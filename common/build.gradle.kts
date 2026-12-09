@@ -52,6 +52,9 @@ buildConfig {
 
 dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    // ArmorMeshTransformerTest runs the GLSL injection; production keeps these compileOnly.
+    testImplementation("io.github.douira:glsl-transformer:3.0.0-pre3")
+    testImplementation("org.antlr:antlr4-runtime:4.13.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     minecraft(group = "com.mojang", name = "minecraft", version = MINECRAFT_VERSION)
 

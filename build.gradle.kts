@@ -19,7 +19,7 @@ val PARCHMENT_VERSION by extra { null }
 // https://semver.org/
 // Keep upstream Iris semantic version for dependent mods; identify the fork in build metadata.
 val MOD_VERSION by extra { "1.12.3" }
-val CUSTOMIZER_VERSION by extra { "1.0.0-beta.1" }
+val CUSTOMIZER_VERSION by extra { "1.0.0-beta.2" }
 
 allprojects {
     apply(plugin = "java")

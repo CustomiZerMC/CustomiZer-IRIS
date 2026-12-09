@@ -4,6 +4,7 @@ import io.github.douira.glsl_transformer.ast.node.TranslationUnit;
 import io.github.douira.glsl_transformer.ast.query.Root;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.ASTParser;
+import net.irisshaders.iris.compat.customizer.ArmorMeshTransformer;
 import net.irisshaders.iris.gl.shader.ShaderType;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.VanillaParameters;
@@ -272,6 +273,12 @@ public class VanillaTransformer {
 			} else {
 				root.replaceReferenceExpressions(t, "gl_Vertex", "vec4(iris_Position, 1.0)");
 			}
+		}
+
+		if (ArmorMeshTransformer.applies(ArmorMeshTransformer.isSupported(), parameters.type == PatchShaderType.VERTEX,
+			parameters.isClouds(), parameters.inputs.hasOverlay(), parameters.inputs.hasTex(), parameters.inputs.hasNormal(),
+			parameters.inputs.isText(), parameters.inputs.isNewLines(), parameters.inputs.isGlint())) {
+			ArmorMeshTransformer.inject(t, tree, root);
 		}
 
 		// TODO: All of the transformed variants of the input matrices, preferably

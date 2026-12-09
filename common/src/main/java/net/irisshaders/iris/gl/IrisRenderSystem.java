@@ -8,6 +8,7 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.ArmorMeshTransformer;
 import net.irisshaders.iris.gl.sampler.SamplerLimits;
 import net.irisshaders.iris.gl.texture.TextureType;
 import net.irisshaders.iris.mixin.GlStateManagerAccessor;
@@ -33,6 +34,8 @@ import org.lwjgl.opengl.GL43C;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.opengl.GL46C;
 import org.lwjgl.opengl.KHRParallelShaderCompile;
+import org.lwjgl.opengl.KHRShaderSubgroup;
+import org.lwjgl.opengl.GL41C;
 import org.lwjgl.opengl.NVXGPUMemoryInfo;
 import org.lwjgl.opengl.ATIMeminfo;
 import org.lwjgl.system.MemoryUtil;
@@ -60,6 +63,17 @@ public class IrisRenderSystem {
 	private static int lastTex = -1;
 	private static boolean cullingState;
 
+	/** CustomiZer mesh armor exchanges its quad's four carrier vertices with vertex-stage subgroup votes. */
+	private static boolean supportsArmorMesh() {
+		var caps = GL.getCapabilities();
+		if (!caps.GL_KHR_shader_subgroup) {
+			return false;
+		}
+		int stages = GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_STAGES_KHR);
+		int features = GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_FEATURES_KHR);
+		return (stages & GL41C.GL_VERTEX_SHADER_BIT) != 0 && (features & KHRShaderSubgroup.GL_SUBGROUP_FEATURE_VOTE_BIT_KHR) != 0;
+	}
+
 	public static void initRenderer() {
 		if (GraphicsBackend.isOpenGL()) {
 			if (GL.getCapabilities().GL_KHR_parallel_shader_compile) {
@@ -80,6 +94,9 @@ public class IrisRenderSystem {
 			}
 
 			hasMultibind = GL.getCapabilities().OpenGL45 || GL.getCapabilities().GL_ARB_multi_bind;
+
+			ArmorMeshTransformer.setSupported(supportsArmorMesh());
+			Iris.logger.info("CustomiZer mesh armor in shader packs: " + (ArmorMeshTransformer.isSupported() ? "enabled" : "unsupported by this driver"));
 
 			supportsCompute = GL.getCapabilities().glDispatchCompute != MemoryUtil.NULL;
 			supportsTesselation = GL.getCapabilities().GL_ARB_tessellation_shader || GL.getCapabilities().OpenGL40;
