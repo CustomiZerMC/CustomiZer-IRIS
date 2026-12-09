@@ -6,6 +6,7 @@ import io.github.douira.glsl_transformer.ast.query.Root;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.ASTParser;
 import io.github.douira.glsl_transformer.util.Type;
+import net.irisshaders.iris.compat.customizer.ArmorMeshTransformer;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.VanillaParameters;
 
@@ -118,6 +119,12 @@ public class VanillaCoreTransformer {
 			addIfNotExists(root, t, tree, "iris_UV0", Type.F32VEC2, StorageType.IN);
 			addIfNotExists(root, t, tree, "iris_UV1", Type.F32VEC2, StorageType.IN);
 			addIfNotExists(root, t, tree, "iris_UV2", Type.F32VEC2, StorageType.IN);
+		}
+
+		if (ArmorMeshTransformer.applies(ArmorMeshTransformer.isSupported(), parameters.type == PatchShaderType.VERTEX,
+			parameters.isClouds(), parameters.inputs.hasOverlay(), parameters.inputs.hasTex(), parameters.inputs.hasNormal(),
+			parameters.inputs.isText(), parameters.inputs.isNewLines(), parameters.inputs.isGlint())) {
+			ArmorMeshTransformer.inject(t, tree, root);
 		}
 
 	}
