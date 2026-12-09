@@ -63,15 +63,15 @@ public class IrisRenderSystem {
 	private static int lastTex = -1;
 	private static boolean cullingState;
 
-	/** CustomiZer mesh armor reads its quad's four carrier vertices with vertex-stage quad broadcasts. */
+	/** CustomiZer mesh armor exchanges its quad's four carrier vertices with vertex-stage subgroup votes. */
 	private static boolean supportsArmorMesh() {
 		var caps = GL.getCapabilities();
-		if (!caps.GL_KHR_shader_subgroup || !caps.GL_ARB_shader_draw_parameters) {
+		if (!caps.GL_KHR_shader_subgroup) {
 			return false;
 		}
 		int stages = GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_STAGES_KHR);
 		int features = GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_FEATURES_KHR);
-		return (stages & GL41C.GL_VERTEX_SHADER_BIT) != 0 && (features & KHRShaderSubgroup.GL_SUBGROUP_FEATURE_QUAD_BIT_KHR) != 0;
+		return (stages & GL41C.GL_VERTEX_SHADER_BIT) != 0 && (features & KHRShaderSubgroup.GL_SUBGROUP_FEATURE_VOTE_BIT_KHR) != 0;
 	}
 
 	public static void initRenderer() {

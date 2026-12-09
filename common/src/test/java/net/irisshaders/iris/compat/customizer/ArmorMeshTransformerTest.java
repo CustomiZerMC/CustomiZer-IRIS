@@ -56,12 +56,16 @@ class ArmorMeshTransformerTest {
 	@Test
 	void declaresExtensionsAndAlbedoSamplerOnce() {
 		String out = transform(ENTITY);
-		assertTrue(out.contains("#extension GL_KHR_shader_subgroup_quad: require"), out);
-		assertTrue(out.contains("#extension GL_ARB_shader_draw_parameters: require"), out);
+		assertTrue(out.contains("#extension GL_KHR_shader_subgroup_basic: require"), out);
+		assertTrue(out.contains("#extension GL_KHR_shader_subgroup_vote: require"), out);
+		// Minecraft 26.3 cannot compile these in the vertex stage.
+		assertFalse(out.contains("GL_KHR_shader_subgroup_quad") || out.contains("GL_ARB_shader_draw_parameters"), out);
 		assertEquals(1, out.split("uniform sampler2D gtexture", -1).length - 1, out);
 		String declared = transform(ENTITY.replace("out vec2 texcoord;", "uniform sampler2D gtexture;\nout vec2 texcoord;"));
 		assertEquals(1, declared.split("uniform sampler2D gtexture", -1).length - 1, declared);
-		assertTrue(out.indexOf("float iris_czScalar") < out.indexOf("bool iris_czMesh")
+		assertTrue(out.indexOf("float iris_czScalar") < out.indexOf("uint iris_czVoteBits")
+			&& out.indexOf("uint iris_czVoteBits") < out.indexOf("void iris_czGather")
+			&& out.indexOf("void iris_czGather") < out.indexOf("bool iris_czMesh")
 			&& out.indexOf("bool iris_czMesh") < out.indexOf("void iris_czMeshMain"), out);
 	}
 
@@ -86,9 +90,14 @@ class ArmorMeshTransformerTest {
 	}
 
 	@Test
-	void quadLaneIdsAreUnsignedForGlsl330() {
+	void carrierVerticesTravelByVotesOnly() {
 		String out = transform(ENTITY);
-		assertTrue(out.contains("subgroupQuadBroadcast(position, 3u)") && out.contains("subgroupQuadBroadcast(uv, 0u)"), out);
-		assertFalse(out.matches("(?s).*subgroupQuadBroadcast\\([a-z]+, [0-3]\\).*"), out);
+		String mesh = out.substring(out.indexOf("bool iris_czMesh"), out.indexOf("void iris_czMeshMain"));
+		assertTrue(mesh.contains("iris_czGather(position, uv, czP, czT)"), mesh);
+		assertTrue(out.contains("subgroupAny(gl_SubgroupInvocationID == source"), out);
+		// Corner from the lane, face from the box-UV island: no vertex ids that 26.3 rejects.
+		assertTrue(mesh.contains("gl_SubgroupInvocationID & 3u"), mesh);
+		assertFalse(out.contains("subgroupQuadBroadcast") || out.contains("gl_BaseVertexARB")
+			|| out.contains("gl_VertexID"), out);
 	}
 }
