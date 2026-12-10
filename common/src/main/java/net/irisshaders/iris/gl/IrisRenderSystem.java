@@ -74,6 +74,37 @@ public class IrisRenderSystem {
 		return (stages & GL41C.GL_VERTEX_SHADER_BIT) != 0 && (features & KHRShaderSubgroup.GL_SUBGROUP_FEATURE_VOTE_BIT_KHR) != 0;
 	}
 
+	/** Vulkan never reaches initRenderer's OpenGL setup; probed when a pack program is first patched. */
+	public static boolean probeArmorMeshVulkan() {
+		{
+			try {
+				if (!GraphicsBackend.isVulkan()) {
+					return false;
+				}
+				boolean ok = supportsArmorMeshVulkan();
+				Iris.logger.info("CustomiZer mesh armor in shader packs (Vulkan): " + (ok ? "enabled" : "unsupported by this device"));
+				return ok;
+			} catch (Throwable t) {
+				Iris.logger.warn("CustomiZer mesh armor: Vulkan subgroup probe failed", t);
+				return false;
+			}
+		}
+	}
+
+	/** Vulkan reports subgroup support per device: the vertex stage must support vote operations. */
+	private static boolean supportsArmorMeshVulkan() {
+		try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
+			var subgroup = org.lwjgl.vulkan.VkPhysicalDeviceSubgroupProperties.calloc(stack).sType$Default();
+			var properties = org.lwjgl.vulkan.VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(subgroup.address());
+			org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceProperties2(net.irisshaders.iris.vulkan.VulkanCommandBridge.getDevice().vkDevice().getPhysicalDevice(), properties);
+			return (subgroup.supportedStages() & org.lwjgl.vulkan.VK10.VK_SHADER_STAGE_VERTEX_BIT) != 0
+				&& (subgroup.supportedOperations() & org.lwjgl.vulkan.VK11.VK_SUBGROUP_FEATURE_VOTE_BIT) != 0;
+		} catch (RuntimeException e) {
+			Iris.logger.warn("Could not query Vulkan subgroup support for CustomiZer mesh armor", e);
+			return false;
+		}
+	}
+
 	public static void initRenderer() {
 		if (GraphicsBackend.isOpenGL()) {
 			if (GL.getCapabilities().GL_KHR_parallel_shader_compile) {
