@@ -90,6 +90,22 @@ class ArmorMeshTransformerTest {
 	}
 
 	@Test
+	void deviceProbeRunsOnceAndIsCached() {
+		int[] calls = {0};
+		ArmorMeshTransformer.setSupported(false);
+		ArmorMeshTransformer.setDeviceProbe(() -> ++calls[0] > 0);
+		try {
+			assertTrue(ArmorMeshTransformer.isSupported());
+			assertTrue(ArmorMeshTransformer.isSupported());
+			assertEquals(1, calls[0]);
+			ArmorMeshTransformer.setDeviceProbe(() -> false);
+			assertFalse(ArmorMeshTransformer.isSupported());
+		} finally {
+			ArmorMeshTransformer.setDeviceProbe(() -> false);
+		}
+	}
+
+	@Test
 	void carrierVerticesTravelByVotesOnly() {
 		String out = transform(ENTITY);
 		String mesh = out.substring(out.indexOf("bool iris_czMesh"), out.indexOf("void iris_czMeshMain"));

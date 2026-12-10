@@ -19,6 +19,8 @@ import io.github.douira.glsl_transformer.ast.transform.ASTParser;
  */
 public final class ArmorMeshTransformer {
 	private static volatile boolean supported;
+	private static volatile java.util.function.BooleanSupplier deviceProbe;
+	private static volatile Boolean deviceSupported;
 
 	private ArmorMeshTransformer() {
 	}
@@ -28,8 +30,30 @@ public final class ArmorMeshTransformer {
 		supported = value;
 	}
 
+	/**
+	 * For backends whose device exists only after renderer init (Vulkan): probed once, on first use.
+	 */
+	public static void setDeviceProbe(java.util.function.BooleanSupplier probe) {
+		deviceProbe = probe;
+		deviceSupported = null;
+	}
+
 	public static boolean isSupported() {
-		return supported;
+		if (supported) {
+			return true;
+		}
+		var probe = deviceProbe;
+		if (probe == null) {
+			// Vulkan skips initRenderer's OpenGL setup: ask the device on first use.
+			probe = net.irisshaders.iris.gl.IrisRenderSystem::probeArmorMeshVulkan;
+			deviceProbe = probe;
+		}
+		Boolean result = deviceSupported;
+		if (result == null) {
+			result = probe.getAsBoolean();
+			deviceSupported = result;
+		}
+		return result;
 	}
 
 	/** Entity vertex programs that draw textured, lit model parts: armor and everything sharing its format. */
