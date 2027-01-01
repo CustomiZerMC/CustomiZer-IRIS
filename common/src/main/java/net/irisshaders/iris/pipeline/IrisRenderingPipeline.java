@@ -171,6 +171,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 	private final boolean shouldRenderStars;
 	private final boolean shouldRenderSkyDisc;
 	private final boolean allowConcurrentCompute;
+	private final boolean beaconBeamShadow;
 	@Nullable
 	private final ShadowRenderer shadowRenderer;
 	private final int shadowMapResolution;
@@ -214,6 +215,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		try {
 			ShaderPrinter.resetPrintState();
 
+			this.beaconBeamShadow = programSet.getPackDirectives().getBeaconBeamShadow();
 			this.shouldRenderUnderwaterOverlay = programSet.getPackDirectives().underwaterOverlay();
 			this.supportsEndFlash = programSet.getPackDirectives().supportsEndFlash();
 			this.shouldRenderVignette = programSet.getPackDirectives().vignette();
@@ -438,6 +440,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			this.initializedBlockIds = false;
 
 			WorldRenderingSettings.INSTANCE.setEntityIds(programSet.getPack().getIdMap().getEntityIdMap());
+			WorldRenderingSettings.INSTANCE.setParticleIds(programSet.getPack().getIdMap().getParticleIdMap());
 			WorldRenderingSettings.INSTANCE.setItemIds(programSet.getPack().getIdMap().getItemIdMap());
 			WorldRenderingSettings.INSTANCE.setAmbientOcclusionLevel(programSet.getPackDirectives().getAmbientOcclusionLevel());
 			WorldRenderingSettings.INSTANCE.setDisableDirectionalShading(this.shouldDisableDirectionalShading());
@@ -654,6 +657,13 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			ComputeSource source = compute[i];
 			if (source == null || source.getSource().isEmpty()) {
 			} else {
+				String realtime = pack.getShaderPackOptions().getRealtimeSettings().declarationsFor(source.getSource().get());
+
+				if (!realtime.isEmpty()) {
+					Iris.logger.error(source.getName() + ".csh can not use realtime settings, remove these from it or from realtime.properties:");
+					realtime.lines().forEach(line -> Iris.logger.error("Setting: " + line.split("settingsUniform_")[1].replace(";", "")));
+				}
+
 				ProgramSamplers builder;
 				ComputeProgram program;
 
@@ -934,8 +944,11 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		isRenderingWorld = true;
 
 		if (!initializedBlockIds) {
-			WorldRenderingSettings.INSTANCE.setBlockStateIds(
-				BlockMaterialMapping.createBlockStateIdMap(pack.getIdMap().getBlockProperties(), pack.getIdMap().getTagEntries()));
+			var blockStateIds = BlockMaterialMapping.createBlockStateIdMap(pack.getIdMap().getBlockProperties(), pack.getIdMap().getTagEntries());
+			if (!blockStateIds.equals(WorldRenderingSettings.INSTANCE.getBlockStateIds())) {
+				WorldRenderingSettings.INSTANCE.setBlockStateIds(blockStateIds);
+				DHCompat.clearRenderDataCache();
+			}
 			WorldRenderingSettings.INSTANCE.setBlockTypeIds(
 				BlockMaterialMapping.createBlockTypeMap(pack.getIdMap().getBlockRenderTypeMap()));
 			Minecraft.getInstance().levelExtractor.allChanged();
@@ -1415,5 +1428,10 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 
 	public CloudSetting getDHCloudSetting() {
 		return dhCloudSetting;
+	}
+
+	@Override
+	public boolean getBeaconBeamShadow() {
+		return beaconBeamShadow;
 	}
 }
