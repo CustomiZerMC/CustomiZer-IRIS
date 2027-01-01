@@ -24,7 +24,7 @@ class PackPreflightTest(unittest.TestCase):
         with zipfile.ZipFile(pack, "w") as archive:
             archive.writestr(SHADER, shader)
             archive.writestr(FONT, '{"providers":[{"type":"space","advances":{}}]}')
-            archive.writestr("pack.mcmeta", '{"pack":{"pack_format":97}}')
+            archive.writestr("pack.mcmeta", '{"pack":{"pack_format":104}}')
         with zipfile.ZipFile(client, "w") as archive:
             archive.writestr(SHADER, BASE)
         return pack, client

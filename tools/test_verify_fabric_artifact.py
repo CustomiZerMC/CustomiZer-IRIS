@@ -7,7 +7,7 @@ from pathlib import Path
 
 from verify_fabric_artifact import PREFIX, REQUIRED, stage
 
-VERSION = "1.12.3+mc26.3-customizer.1.0.0-beta.1"
+VERSION = "1.12.6+mc26.4.1-customizer.1.0.0-beta.1"
 
 
 class FabricArtifactTest(unittest.TestCase):

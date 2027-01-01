@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.compat.customizer.GuiRenderScope;
 import net.irisshaders.iris.gui.screen.HudHideable;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -21,7 +20,7 @@ public class MixinGui {
 	private Minecraft minecraft;
 
 	@WrapMethod(method = "extractRenderState")
-	public void iris$handleHudHidingScreens(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
+	public void iris$handleHudHidingScreens(GuiGraphicsExtractor graphics, Operation<Void> original) {
 		Screen screen = this.minecraft.gui.screen();
 
 		if (screen instanceof HudHideable) {
@@ -30,7 +29,7 @@ public class MixinGui {
 
 
 		ShaderGuiDiagnostics.withGuiComposition("extract", () ->
-			GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("extract"), () -> original.call(graphics, deltaTracker)));
+			GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("extract"), () -> original.call(graphics)));
 
 	}
 }

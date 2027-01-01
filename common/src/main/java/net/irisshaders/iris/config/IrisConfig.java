@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.customizer.ShaderGuiSettings;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
+import net.irisshaders.iris.helpers.OptionalBoolean;
 import net.irisshaders.iris.pathways.colorspace.ColorSpace;
 import net.minecraft.resources.Identifier;
 
@@ -54,12 +55,15 @@ public class IrisConfig {
 	 */
 	private boolean disableUpdateMessage;
 
+	private OptionalBoolean isAMDWorkaroundNeeded;
+
 	public IrisConfig(Path propertiesPath, Path excluded) {
 		shaderPackName = null;
 		enableShaders = true;
 		allowUnknownShaders = false;
 		enableDebugOptions = false;
 		disableUpdateMessage = false;
+		isAMDWorkaroundNeeded = OptionalBoolean.DEFAULT;
 		this.propertiesPath = propertiesPath;
 		this.excludedPath = excluded;
 	}
@@ -175,6 +179,7 @@ public class IrisConfig {
 		allowUnknownShaders = "true".equals(properties.getProperty("allowUnknownShaders"));
 		enableDebugOptions = "true".equals(properties.getProperty("enableDebugOptions"));
 		disableUpdateMessage = "true".equals(properties.getProperty("disableUpdateMessage"));
+		isAMDWorkaroundNeeded = OptionalBoolean.valueOf(properties.getProperty("isAMDWorkaroundNeeded", "DEFAULT"));
 		try {
 			IrisVideoSettings.shadowDistance = Integer.parseInt(properties.getProperty("maxShadowRenderDistance", "32"));
 			IrisVideoSettings.colorSpace = ColorSpace.valueOf(properties.getProperty("colorSpace", "SRGB"));
@@ -206,6 +211,7 @@ public class IrisConfig {
 		properties.setProperty("enableDebugOptions", Boolean.toString(enableDebugOptions));
 		properties.setProperty("disableUpdateMessage", Boolean.toString(disableUpdateMessage));
 		properties.setProperty("maxShadowRenderDistance", String.valueOf(IrisVideoSettings.shadowDistance));
+		properties.setProperty("isAMDWorkaroundNeeded", isAMDWorkaroundNeeded.name());
 		properties.setProperty("colorSpace", IrisVideoSettings.colorSpace.name());
 		// NB: This uses ISO-8859-1 with unicode escapes as the encoding
 		try (OutputStream os = Files.newOutputStream(propertiesPath)) {
@@ -228,5 +234,13 @@ public class IrisConfig {
 	public void setUnknown(boolean b) throws IOException {
 		this.allowUnknownShaders = b;
 		save();
+	}
+
+	public OptionalBoolean isAMDWorkaroundNeeded() {
+		return isAMDWorkaroundNeeded;
+	}
+
+	public void setAMDWorkaroundNeeded(OptionalBoolean isAMDWorkaroundNeeded) {
+		this.isAMDWorkaroundNeeded = isAMDWorkaroundNeeded;
 	}
 }

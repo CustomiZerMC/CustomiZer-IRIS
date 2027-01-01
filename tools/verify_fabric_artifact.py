@@ -39,11 +39,11 @@ def stage(directory, output, release_tag=None):
         if meta.get("id") != "iris" or meta.get("name") != "CustomiZer-IRIS":
             raise ValueError("unexpected mod identity")
         version = meta.get("version", "")
-        if not re.fullmatch(r"1\.12\.3\+mc26\.3-customizer\.\d+\.\d+\.\d+-beta\.\d+(?:\.build\.\d+|\.local)?", version):
+        if not re.fullmatch(r"1\.12\.6\+mc26\.4\.1-customizer\.\d+\.\d+\.\d+-beta\.\d+(?:\.build\.\d+|\.local)?", version):
             raise ValueError(f"unexpected version: {version}")
         if jar.name != PREFIX + version + ".jar":
             raise ValueError("JAR filename does not match metadata version")
-        if release_tag and version != "1.12.3+mc26.3-customizer." + release_tag[1:]:
+        if release_tag and version != "1.12.6+mc26.4.1-customizer." + release_tag[1:]:
             raise ValueError("release tag/version mismatch or snapshot artifact")
         if archive.testzip() is not None:
             raise ValueError("corrupt JAR")

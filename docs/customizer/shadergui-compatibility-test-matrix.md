@@ -40,7 +40,23 @@ Record hashes, retain stdout and use the exact same pack in all client compariso
 The preflight is intentionally strict about the interface and pack format for this
 version; a mismatch is a review gate, not necessarily proof that the pack cannot work.
 
-## Real client matrix
+## Minecraft 26.4 runtime results (1.0.0-beta.4, 2027-01-01)
+
+Fabric Loader 0.20.1, Sodium 0.9.4+mc26.4, Complementary Reimagined r5.10.1, a generated CustomiZer
+pack (format 104), single player, Windows 11. Checked by eye on screenshots: HUD, full-screen ShaderGUI,
+animated chest menu, 3D mesh armor, vanilla text, titles, chat, boss bar and scoreboard.
+
+| Minecraft | Backend | GPU | Result |
+| --- | --- | --- | --- |
+| 26.4.1 | Vulkan | NVIDIA RTX 4060 Laptop | Pass, with pack reload, shader toggle, dimension change and 1080p |
+| 26.4.1 | OpenGL | NVIDIA RTX 4060 Laptop | Pass, with pack reload, shader toggle, dimension change and 1080p |
+| 26.4.1 | Vulkan | AMD Radeon integrated | Pass, short run |
+| 26.4 | Vulkan | NVIDIA RTX 4060 Laptop | Pass, short run |
+
+Not tested: BSL and other shader packs, Intel GPUs, Linux, macOS, multiplayer, ShaderGUI panels placed
+in the world, clicks inside ShaderGUI, and NeoForge (it compiles only).
+
+## Real client matrix (26.3)
 
 All cases are pending GPU verification. Use an isolated Fabric 26.3 profile, exact fork
 build, and a Sodium version matched to the fork's pinned build dependency

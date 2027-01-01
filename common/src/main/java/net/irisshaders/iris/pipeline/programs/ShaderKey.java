@@ -1,8 +1,8 @@
 package net.irisshaders.iris.pipeline.programs;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.blending.AlphaTest;
 import net.irisshaders.iris.gl.blending.AlphaTestFunction;
@@ -300,8 +300,8 @@ public enum ShaderKey {
 		}
 
 		return switch (this) {
-			case SKY_BASIC, SKY_BASIC_COLOR, SKY_TEXTURED, SKY_TEXTURED_COLOR, TERRAIN_SOLID, TERRAIN_CUTOUT, SODIUM_TERRAIN_SOLID,
-			     SODIUM_TERRAIN_CUTOUT, HAND_CUTOUT, HAND_CUTOUT_GLINT, HAND_CUTOUT_GLINT_DIFFUSE, HAND_CUTOUT_GLINT_SPECIAL,
+			case SKY_BASIC, SKY_BASIC_COLOR, SKY_TEXTURED, SKY_TEXTURED_COLOR, SODIUM_TERRAIN_SOLID, SODIUM_TERRAIN_CUTOUT,
+			     HAND_CUTOUT, HAND_CUTOUT_GLINT, HAND_CUTOUT_GLINT_DIFFUSE, HAND_CUTOUT_GLINT_SPECIAL,
 			     HAND_CUTOUT_GLINT_ARMOR, HAND_CUTOUT_BRIGHT, HAND_CUTOUT_DIFFUSE, HAND_TEXT, HAND_TEXT_INTENSITY ->
 				List.of(WorldRenderTargets.Phase.OPAQUE);
 			case TERRAIN_TRANSLUCENT, SODIUM_TERRAIN_TRANSLUCENT, CLOUDS, CLOUDS_SODIUM, WEATHER, HAND_TRANSLUCENT, HAND_TRANSLUCENT_GLINT,

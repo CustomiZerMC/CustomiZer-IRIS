@@ -7,8 +7,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.objects.Object2IntFunction;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -21,6 +21,7 @@ import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.phys.Vec3;
@@ -37,15 +38,14 @@ public class MixinWeatherRenderer {
 	@Unique
 	private static final NamespacedId WEATHER_SNOW = new NamespacedId("minecraft", "weather_snow");
 
-	@WrapMethod(method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V")
-	private void iris$disableWeather(WeatherRenderState renderState, RenderPass renderPass, RenderPipeline renderPipeline,
-		Operation<Void> original) {
+	@WrapMethod(method = "render")
+	private void iris$disableWeather(WeatherRenderState renderState, RenderPass renderPass, OitStage oitStage, Operation<Void> original) {
 		if (Iris.getPipelineManager().getPipeline().map(WorldRenderingPipeline::shouldRenderWeather).orElse(true)) {
-			original.call(renderState, renderPass, renderPipeline);
+			original.call(renderState, renderPass, oitStage);
 		}
 	}
 
-	@ModifyExpressionValue(method = "prepare", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;PARTICLE:Lcom/mojang/renderpearl/api/vertex/VertexFormat;"))
+	@ModifyExpressionValue(method = "prepare", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;PARTICLE:Lcom/mojang/blaze3d/vertex/VertexFormat;"))
 	private VertexFormat iris$extendWeatherFormat(VertexFormat format) {
 		if (Iris.isPackInUseQuick() && ImmediateState.isRenderingLevel && !ImmediateState.skipExtension.get()) {
 			return IrisVertexFormats.PARTICLE;

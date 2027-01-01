@@ -1,6 +1,6 @@
 package net.irisshaders.iris.compat.customizer;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import net.irisshaders.iris.opengl.GlPipelineState;
 import net.minecraft.client.Minecraft;
@@ -127,10 +127,14 @@ public final class ShaderGuiDiagnostics {
 			return;
 		}
 		var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-		boolean mainColor = !descriptor.colorAttachments().isEmpty() && descriptor.colorAttachments().getFirst() != null
-			&& descriptor.colorAttachments().getFirst().textureView().texture() == main.getColorTexture();
-		record("gui-pass=" + route + " mainColor=" + mainColor + " colors=" + descriptor.colorAttachments().size()
-			+ " depth=" + (descriptor.depthAttachment() != null) + " bypass=" + ImmediateState.bypass);
+		// A pass may hold several subpasses; the first one names the target the GUI draws to.
+		var subpass = descriptor.layout().subpasses().isEmpty() ? null : descriptor.layout().subpass(0);
+		int colors = subpass == null ? 0 : subpass.colorAttachments().size();
+		int color = colors == 0 ? -1 : subpass.colorAttachments().getByte(0);
+		boolean mainColor = color >= 0 && descriptor.attachments().get(color).textureView().texture() == main.getColorTexture();
+		record("gui-pass=" + route + " mainColor=" + mainColor + " colors=" + colors
+			+ " depth=" + (subpass != null && subpass.depthStencilAttachment() >= 0) + " subpasses=" + descriptor.layout().subpasses().size()
+			+ " bypass=" + ImmediateState.bypass);
 	}
 
 	/** Only enable the scoped format guard while ShaderGUI and Iris shaders are active. */

@@ -30,11 +30,13 @@ jobs:
       - name: Validate release tag and source
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
           test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
-          git merge-base --is-ancestor HEAD origin/26.3-new
+          # One branch per Minecraft version: the tag must be on the branch the workflow runs from.
+          git merge-base --is-ancestor HEAD "origin/$RELEASE_BRANCH"
           grep -Fq "val CUSTOMIZER_VERSION by extra { \"${RELEASE_TAG#v}\" }" build.gradle.kts
 
       - uses: actions/setup-java@v6.1.0
@@ -80,10 +82,10 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          Experimental Fabric-only beta for Minecraft 26.3. Replace stock Iris; do not install both.
-          Requires Java 25, compatible Fabric Loader and Sodium (build pin: 0.9.3-beta.5+mc26.3).
-          Resource preflight and automated tests are not proof of GPU compatibility.
-          BSL, Complementary, Vulkan, NeoForge and DISPLAY_ENTITY remain unverified.
+          Experimental Fabric-only beta for Minecraft 26.4.1. Replace stock Iris; do not install both.
+          Requires Java 25, compatible Fabric Loader and Sodium (build pin: 0.9.4+mc26.4).
+          Checked in game with Complementary Reimagined r5.10.1 on Vulkan and OpenGL.
+          BSL, NeoForge and DISPLAY_ENTITY remain unverified.
           Before publishing: review runtime evidence, LGPL/GPL and bundled dependency obligations,
           and exact corresponding source. This draft is not an official Iris release.
           EOF

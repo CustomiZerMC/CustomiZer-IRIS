@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only preflight for a generated CustomiZer 26.3 pack and vanilla client JAR."""
+"""Read-only preflight for a generated CustomiZer 26.4 pack and vanilla client JAR."""
 import argparse
 import hashlib
 import json
@@ -68,7 +68,7 @@ def inspect(pack_path, client_path):
         and isinstance(font.get("providers"), list) and bool(font["providers"]),
         "separate_shader_objects": "GL_ARB_separate_shader_objects" in custom,
         "glsl_330": bool(re.search(r"(?m)^\s*#version\s+330\b", custom)),
-        "pack_format_97": metadata.get("pack", {}).get("pack_format") == 97,
+        "pack_format_104": metadata.get("pack", {}).get("pack_format") == 104,
         "interface_lines_match": bool(vanilla_interface)
         and custom_interface == vanilla_interface,
     }
